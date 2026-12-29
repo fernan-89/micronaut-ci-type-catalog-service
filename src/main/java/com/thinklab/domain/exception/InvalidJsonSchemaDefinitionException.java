@@ -1,5 +1,7 @@
 package com.thinklab.domain.exception;
 
+import com.thinklab.kit.domain.BusinessException;
+
 /**
  * Domain Exception: Thrown when the JSON Schema text supplied to {@code initiate}/{@code update}
  * cannot be parsed as a valid JSON Schema document. Checked eagerly, at write time, so a malformed
