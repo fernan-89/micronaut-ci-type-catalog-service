@@ -1,7 +1,7 @@
 # ADR-031: Schema Stored as Raw JSON Text, Syntax Checked Eagerly
 
 ## Status
-Accepted
+Accepted, with an addendum for Micronaut 5
 
 ## Context
 A `TypeDefinition`'s `jsonSchema` field needs to hold an arbitrary JSON Schema document — a format
@@ -38,3 +38,10 @@ validation call made against it by a consumer that trusts this service's data.
   and every consumer, rather than shared via the kit — a deliberate, already-established platform
   trade-off (see the kit's own "own copy of the enum" precedent) favoring per-service decoupling over a
   shared library dependency.
+
+## Addendum (kit 0.9.0, Micronaut 5)
+The library goes from 1.5 to 3.0, the version that comes with Micronaut 5. Two things change for whoever writes a schema:
+
+1. A schema refers only to itself. The library no longer fetches a document that a `$ref` points to at another address.
+2. `initiate` and `update` resolve every `$ref`, so one that leads nowhere is refused with `ERR-CTC-00400` when the schema is
+   written. Until now it was saved, and failed later in the service that used it.
