@@ -1,5 +1,7 @@
 package com.thinklab.domain.exception;
 
+import com.thinklab.kit.domain.BusinessException;
+
 /**
  * Domain Exception: Thrown when a TypeDefinition is activated while another TypeDefinition for the
  * same Organisation and {@link com.thinklab.domain.model.TypeDefinition.CiCategory} is already ACTIVE
