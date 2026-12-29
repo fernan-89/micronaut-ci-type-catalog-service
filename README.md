@@ -18,13 +18,13 @@ unambiguous (ADR-032). It is keyed by the same ten-value `AssetCategory` enum `i
 already uses, not a free-form type key (ADR-030) - additive, with zero migration risk to that
 already-shipped service.
 
-Built with Java 21 and Micronaut 4.4.2 on a strict Hexagonal Architecture and a fully reactive stack
+Built with Java 25 and Micronaut 5 on a strict Hexagonal Architecture and a fully reactive stack
 (Project Reactor, reactive MongoDB driver).
 
 ## Technology Stack
 
-* **Runtime:** Java 21 LTS
-* **Framework:** Micronaut 4.4.2 (AOT optimized, reflection-free DI and Serde)
+* **Runtime:** Java 25 LTS
+* **Framework:** Micronaut 5 (AOT optimized, reflection-free DI and Serde)
 * **Reactive Engine:** Project Reactor (Mono / Flux)
 * **Persistence:** Reactive MongoDB (`thinklab_ci_type_catalog_db`, collection `type_definitions`), BSON UUID standard representation, partial unique `(organisationId, category)` index scoped to `ACTIVE`
 * **Schema validation:** `com.networknt:json-schema-validator` - syntax-checks authored schemas eagerly (ADR-031); never validates a payload itself, only stores and serves the schema text
