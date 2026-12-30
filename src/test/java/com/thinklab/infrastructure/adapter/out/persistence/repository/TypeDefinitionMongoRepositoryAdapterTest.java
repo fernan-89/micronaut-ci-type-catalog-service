@@ -19,6 +19,7 @@ import com.thinklab.domain.model.TypeDefinition.TypeDefinitionAuditEntry;
 import com.thinklab.domain.model.TypeDefinition.TypeDefinitionStatus;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.TypeDefinitionDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.TypeDefinitionDocument.TypeDefinitionPersistenceMapper;
+import com.thinklab.kit.data.ServiceDatabase;
 import org.bson.BsonDocument;
 import org.bson.BsonObjectId;
 import org.bson.codecs.configuration.CodecRegistries;
@@ -71,7 +72,7 @@ class TypeDefinitionMongoRepositoryAdapterTest {
         when(mongoClient.getDatabase("thinklab_ci_type_catalog_db")).thenReturn(mongoDatabase);
         when(mongoDatabase.getCollection("type_definitions", TypeDefinitionDocument.class)).thenReturn(mongoCollection);
         when(mongoCollection.withCodecRegistry(any())).thenReturn(mongoCollection);
-        adapter = new TypeDefinitionMongoRepositoryAdapter(mongoClient, "mongodb://localhost:27017/thinklab_ci_type_catalog_db");
+        adapter = new TypeDefinitionMongoRepositoryAdapter(new ServiceDatabase(mongoClient, "mongodb://localhost:27017/thinklab_ci_type_catalog_db"));
 
         organisationId = UUID.randomUUID();
         typeDefinitionId = UUID.randomUUID();

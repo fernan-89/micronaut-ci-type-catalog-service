@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * The TypeDefinition aggregate through its repository against a real MongoDB: every granular update,
  * tenant-scoped filtering, not-found handling, the database taken from {@code mongodb.uri}, and the
- * partial unique index {@link com.thinklab.infrastructure.adapter.out.persistence.repository.TypeDefinitionIndexInitializer}
+ * partial unique index the kit
  * creates at startup - including the real concurrent-activation race it guards against.
  */
 @MicronautTest(packages = "com.thinklab", transactional = false)
