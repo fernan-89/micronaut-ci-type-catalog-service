@@ -1,15 +1,9 @@
 package com.thinklab.infrastructure.adapter.out.persistence.repository;
 
-import com.mongodb.ConnectionString;
-import com.mongodb.ErrorCategory;
-import com.mongodb.MongoClientSettings;
-import com.mongodb.MongoWriteException;
 import com.mongodb.client.model.CountOptions;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Updates;
-import com.mongodb.reactivestreams.client.MongoClient;
 import com.mongodb.reactivestreams.client.MongoCollection;
-import io.micronaut.context.annotation.Property;
 import com.thinklab.domain.exception.DuplicateTypeDefinitionException;
 import com.thinklab.domain.exception.InvalidTypeDefinitionStatusException;
 import com.thinklab.domain.exception.TypeDefinitionNotFoundException;
@@ -21,10 +15,9 @@ import com.thinklab.domain.repository.TypeDefinitionRepository;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.TypeDefinitionDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.TypeDefinitionDocument.AuditEntryDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.TypeDefinitionDocument.TypeDefinitionPersistenceMapper;
+import com.thinklab.kit.data.MongoFailures;
+import com.thinklab.kit.data.ServiceDatabase;
 import jakarta.inject.Singleton;
-import org.bson.codecs.configuration.CodecRegistries;
-import org.bson.codecs.configuration.CodecRegistry;
-import org.bson.codecs.pojo.PojoCodecProvider;
 import org.bson.conversions.Bson;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,7 +27,6 @@ import reactor.core.publisher.Mono;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -47,7 +39,6 @@ import java.util.UUID;
 public class TypeDefinitionMongoRepositoryAdapter implements TypeDefinitionRepository {
 
     private static final Logger log = LoggerFactory.getLogger(TypeDefinitionMongoRepositoryAdapter.class);
-    static final String DEFAULT_DATABASE = "thinklab_ci_type_catalog_db";
     static final String COLLECTION_NAME = "type_definitions";
     private static final String FIELD_ID = "_id";
     private static final String FIELD_UPDATED_AT = "updatedAt";
@@ -56,24 +47,14 @@ public class TypeDefinitionMongoRepositoryAdapter implements TypeDefinitionRepos
     private static final String FIELD_CATEGORY = "category";
     private static final String FIELD_STATUS = "status";
 
-    private static final CodecRegistry POJO_CODEC_REGISTRY = CodecRegistries.fromRegistries(
-            MongoClientSettings.getDefaultCodecRegistry(),
-            CodecRegistries.fromProviders(PojoCodecProvider.builder().automatic(true).build())
-    );
+    private final ServiceDatabase database;
 
-    private final MongoClient mongoClient;
-    private final String database;
-
-    public TypeDefinitionMongoRepositoryAdapter(MongoClient mongoClient, @Property(name = "mongodb.uri") String mongoUri) {
-        this.mongoClient = mongoClient;
-        String configured = new ConnectionString(Objects.requireNonNull(mongoUri, "mongodb.uri cannot be null.")).getDatabase();
-        this.database = configured != null ? configured : DEFAULT_DATABASE;
+    public TypeDefinitionMongoRepositoryAdapter(ServiceDatabase database) {
+        this.database = database;
     }
 
     private MongoCollection<TypeDefinitionDocument> getCollection() {
-        return mongoClient.getDatabase(database)
-                .getCollection(COLLECTION_NAME, TypeDefinitionDocument.class)
-                .withCodecRegistry(POJO_CODEC_REGISTRY);
+        return database.collection(COLLECTION_NAME, TypeDefinitionDocument.class);
     }
 
     @Override
@@ -127,7 +108,7 @@ public class TypeDefinitionMongoRepositoryAdapter implements TypeDefinitionRepos
         );
 
         return executeGuarded(id, auditEntry.fromStatus(), update)
-                .onErrorMap(TypeDefinitionMongoRepositoryAdapter::isDuplicateActiveDefinition, e -> new DuplicateTypeDefinitionException(
+                .onErrorMap(e -> MongoFailures.isDuplicateKey(e, TypeDefinitionIndexes.ACTIVE_CATEGORY), e -> new DuplicateTypeDefinitionException(
                         "An ACTIVE TypeDefinition already exists for this organisation and category."));
     }
 
@@ -154,17 +135,6 @@ public class TypeDefinitionMongoRepositoryAdapter implements TypeDefinitionRepos
 
         return Mono.from(getCollection().find(filter).first())
                 .map(TypeDefinitionPersistenceMapper::toDomain);
-    }
-
-    /**
-     * The losing update of two concurrent activations for the same organisation+category: the use
-     * case's existence check passed for both, and the partial unique index
-     * ({@link TypeDefinitionIndexInitializer}) rejected the second.
-     */
-    private static boolean isDuplicateActiveDefinition(Throwable error) {
-        return error instanceof MongoWriteException write
-                && write.getError().getCategory() == ErrorCategory.DUPLICATE_KEY
-                && write.getError().getMessage().contains(TypeDefinitionIndexInitializer.ACTIVE_CATEGORY_INDEX);
     }
 
     /** A guarded write (platform race audit): only if the type definition still has the status the caller read, the {@code fromStatus} of the audit entry. */
